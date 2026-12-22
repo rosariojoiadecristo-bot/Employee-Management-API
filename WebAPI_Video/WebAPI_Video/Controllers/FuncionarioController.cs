@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Employee_Management_API.Dtos;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using WebAPI_Video.Models;
 using WebAPI_Video.Service.FuncionarioService;
@@ -14,44 +15,52 @@ namespace WebAPI_Video.Controllers
         {
             this.funcionarioInterface = funcionarioInterface;     
         }
+
         [HttpGet]
-        public async Task<ActionResult<ServiceResponse<List<FuncionarioModel>>>> GetFuncionarios()
+        public async Task<ActionResult<ServiceResponse<List<FuncionarioResponseDto>>>> GetFuncionarios(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
         {
-            return Ok(await this.funcionarioInterface.GetFuncionarios());
+            var result = await this.funcionarioInterface.GetFuncionarios(page, pageSize);
+            return result.Sucesso ? Ok(result) : StatusCode(StatusCodes.Status500InternalServerError, result);
         }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<ServiceResponse<FuncionarioModel>>> GetFuncionarioById(int id)
+        [HttpGet("{id:int}")]
+        public async Task<ActionResult<ServiceResponse<FuncionarioResponseDto>>> GetFuncionarioById(int id)
         {
-            ServiceResponse<FuncionarioModel> serviceResponse = await this.funcionarioInterface.GetFuncionarioById(id);
-            return Ok(serviceResponse);
+            var result = await this.funcionarioInterface.GetFuncionarioById(id);
+            return result.Sucesso ? Ok(result) : NotFound(result);
         }
 
         [HttpPost]
-        public async Task<ActionResult<ServiceResponse<List<FuncionarioModel>>>> CreateFuncionario(FuncionarioModel novoFuncionario)
+        public async Task<ActionResult<ServiceResponse<FuncionarioResponseDto>>> CreateFuncionario(CreateFuncionarioDto dto)
         {
-            return Ok(await this.funcionarioInterface.CreateFuncionario(novoFuncionario));
+            var result = await this.funcionarioInterface.CreateFuncionario(dto);
+            if (!result.Sucesso || result.Dados is null)
+                return BadRequest(result);
+
+            return CreatedAtAction(nameof(GetFuncionarioById), new { id = result.Dados.Id }, result);
         }
 
-        [HttpPut]
-        public async Task<ActionResult<ServiceResponse<List<FuncionarioModel>>>> UpdateFuncionario(FuncionarioModel editadoFuncionario)
+        [HttpPut("{id:int}")]
+        public async Task<ActionResult<ServiceResponse<FuncionarioResponseDto>>> UpdateFuncionario(int id, UpdateFuncionarioDto dto)
         {
-            ServiceResponse<List<FuncionarioModel>> serviceResponse = await this.funcionarioInterface.UpdateFuncionario(editadoFuncionario);
-            return Ok(serviceResponse);
+            var result = await this.funcionarioInterface.UpdateFuncionario(id, dto);
+            return result.Sucesso ? Ok(result) : NotFound(result);
         }
 
-        [HttpPut("InativaFuncionario")]
-        public async Task<ActionResult<ServiceResponse<List<FuncionarioModel>>>> InativaFuncionario(int id)
+        [HttpPatch("{id:int}/inativar")]
+        public async Task<ActionResult<ServiceResponse<FuncionarioResponseDto>>> InativaFuncionario(int id)
         {
-            ServiceResponse<List<FuncionarioModel>> serviceResponse = await this.funcionarioInterface.InativaFuncionario(id);
-            return Ok(serviceResponse);
+            var result = await this.funcionarioInterface.InativaFuncionario(id);
+            return result.Sucesso ? Ok(result) : NotFound(result);
         }
 
-        [HttpDelete]
-        public async Task<ActionResult<ServiceResponse<List<FuncionarioModel>>>> DeleteFuncionario(int id)
+        [HttpDelete("{id:int}")]
+        public async Task<ActionResult<ServiceResponse<bool>>> DeleteFuncionario(int id)
         {
-            ServiceResponse<List<FuncionarioModel>> serviceResponse = await this.funcionarioInterface.DeleteFuncionario(id);
-            return Ok(serviceResponse);
+            var result = await this.funcionarioInterface.DeleteFuncionario(id);
+            return result.Sucesso ? Ok(result) : NotFound(result);
         }
     }
 }

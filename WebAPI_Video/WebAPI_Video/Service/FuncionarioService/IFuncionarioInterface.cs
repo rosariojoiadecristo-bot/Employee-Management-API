@@ -1,14 +1,15 @@
-﻿using WebAPI_Video.Models;
+﻿using Employee_Management_API.Dtos;
+using WebAPI_Video.Models;
 
 namespace WebAPI_Video.Service.FuncionarioService
 {
     public interface IFuncionarioInterface
     {
-        Task<ServiceResponse<List<FuncionarioModel>>> GetFuncionarios();
-        Task<ServiceResponse<List<FuncionarioModel>>> CreateFuncionario(FuncionarioModel novoFuncionario);
-        Task<ServiceResponse<FuncionarioModel>> GetFuncionarioById(int id);
-        Task<ServiceResponse<List<FuncionarioModel>>> UpdateFuncionario(FuncionarioModel editadoFuncionario);
-        Task<ServiceResponse<List<FuncionarioModel>>> DeleteFuncionario(int id);
-        Task<ServiceResponse<List<FuncionarioModel>>> InativaFuncionario(int id);
+        Task<ServiceResponse<List<FuncionarioResponseDto>>> GetFuncionarios(int page = 1, int pageSize = 20);
+        Task<ServiceResponse<FuncionarioResponseDto>> CreateFuncionario(CreateFuncionarioDto dto);
+        Task<ServiceResponse<FuncionarioResponseDto>> GetFuncionarioById(int id);
+        Task<ServiceResponse<FuncionarioResponseDto>> UpdateFuncionario(int id, UpdateFuncionarioDto dto);
+        Task<ServiceResponse<bool>> DeleteFuncionario(int id);
+        Task<ServiceResponse<FuncionarioResponseDto>> InativaFuncionario(int id);
     }
 }

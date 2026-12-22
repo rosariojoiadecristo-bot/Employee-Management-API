@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Employee_Management_API.Dtos;
+using Microsoft.EntityFrameworkCore;
 using WebAPI_Video.DataContext;
 using WebAPI_Video.Models;
 
@@ -7,172 +8,203 @@ namespace WebAPI_Video.Service.FuncionarioService
     public class FuncionarioService : IFuncionarioInterface
     {
         private readonly ApplicationDbContext context;
-        public FuncionarioService(ApplicationDbContext context)
+        private readonly ILogger<FuncionarioService> logger;
+
+        public FuncionarioService(ApplicationDbContext context, ILogger<FuncionarioService> logger)
         {      
             this.context = context;
+            this.logger = logger;
         }
-        public async Task<ServiceResponse<List<FuncionarioModel>>> CreateFuncionario(FuncionarioModel novoFuncionario)
+
+        public async Task<ServiceResponse<FuncionarioResponseDto>> CreateFuncionario(CreateFuncionarioDto dto)
         {
-            ServiceResponse<List<FuncionarioModel>> serviceResponse = new ServiceResponse<List<FuncionarioModel>>();
+            var response = new ServiceResponse<FuncionarioResponseDto>();
 
             try
             {
-                if(novoFuncionario == null)
+                var novoFuncionario = new FuncionarioModel
                 {
-                    serviceResponse.Dados = null;
-                    serviceResponse.Mensagem = "Informar dados";
-                    serviceResponse.Sucesso = false;
-                    return serviceResponse;
-                }
+                    Nome = dto.Nome.Trim(),
+                    Sobrenome = dto.Sobrenome.Trim(),
+                    Departamento = dto.Departamento,
+                    Turno = dto.Turno,
+                    Ativo = true,
+                    DataDeCriacao = DateTime.UtcNow
+                };
 
-                this.context.Add(novoFuncionario);
+                this.context.Funcionarios.Add(novoFuncionario);
                 await this.context.SaveChangesAsync();
-                serviceResponse.Dados = this.context.Funcionarios.ToList();
 
-            }catch(Exception ex)
+                response.Dados = MapToDto(novoFuncionario);
+                response.Mensagem = "Funcionário criado com sucesso.";
+            }
+            catch (Exception ex)
             {
-                serviceResponse.Mensagem = ex.Message;
-                serviceResponse.Sucesso = false;
+                this.logger.LogError(ex, "Erro ao criar funcionário.");
+                response.Sucesso = false;
+                response.Mensagem = "Erro interno ao criar funcionário.";
             }
 
-            return serviceResponse;
+            return response;
         }
 
-        public async Task<ServiceResponse<List<FuncionarioModel>>> DeleteFuncionario(int id)
+        public async Task<ServiceResponse<bool>> DeleteFuncionario(int id)
         {
-            ServiceResponse<List<FuncionarioModel>> serviceResponse = new ServiceResponse<List<FuncionarioModel>>();
+            var response = new ServiceResponse<bool>();
 
             try
             {
-                FuncionarioModel funcionario = this.context.Funcionarios.FirstOrDefault(x => x.Id == id);
-
-                if (funcionario == null)
+                var funcionario = await this.context.Funcionarios.FirstOrDefaultAsync(x => x.Id == id);
+                if (funcionario is null)
                 {
-                    serviceResponse.Dados = null;
-                    serviceResponse.Mensagem = "Usuario nao localizado";
-                    serviceResponse.Sucesso = false;
-                    return serviceResponse;
+                    response.Sucesso = false;
+                    response.Mensagem = "Funcionário não localizado.";
+                    return response;
                 }
 
                 this.context.Funcionarios.Remove(funcionario);
                 await this.context.SaveChangesAsync();
+
+                response.Dados = true;
+                response.Mensagem = "Funcionário removido com sucesso.";
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
-                serviceResponse.Mensagem = ex.Message;
-                serviceResponse.Sucesso = false;
+                this.logger.LogError(ex, "Erro ao remover funcionário {Id}.", id);
+                response.Sucesso = false;
+                response.Mensagem = "Erro interno ao remover funcionário.";
             }
 
-            return serviceResponse;
+            return response;
         }
 
-        public async Task<ServiceResponse<FuncionarioModel>> GetFuncionarioById(int id)
+        public async Task<ServiceResponse<FuncionarioResponseDto>> GetFuncionarioById(int id)
         {
-            ServiceResponse<FuncionarioModel> serviceResponse = new ServiceResponse<FuncionarioModel>();
+            var response = new ServiceResponse<FuncionarioResponseDto>();
 
             try
             {
-                FuncionarioModel funcionario = this.context.Funcionarios.FirstOrDefault(x => x.Id == id);
-                if(funcionario == null)
+                var funcionario = await this.context.Funcionarios
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.Id == id);
+
+                if (funcionario is null)
                 {
-                    serviceResponse.Dados = null;
-                    serviceResponse.Mensagem = "Usuario nao localizado";
-                    serviceResponse.Sucesso = false;
-                    return serviceResponse;
+                    response.Sucesso = false;
+                    response.Mensagem = "Funcionário não localizado.";
+                    return response;
                 }
 
-                serviceResponse.Dados = funcionario;
-            }catch(Exception ex)
+                response.Dados = MapToDto(funcionario);
+            }
+            catch (Exception ex)
             {
-                serviceResponse.Mensagem = ex.Message;
-                serviceResponse.Sucesso = false;
+                this.logger.LogError(ex, "Erro ao buscar funcionário {Id}.", id);
+                response.Sucesso = false;
+                response.Mensagem = "Erro interno ao buscar funcionário.";
             }
 
-            return serviceResponse;
+            return response;
         }
 
-        public async Task<ServiceResponse<List<FuncionarioModel>>> GetFuncionarios()
+        public async Task<ServiceResponse<List<FuncionarioResponseDto>>> GetFuncionarios(int page = 1, int pageSize = 20)
         {
-            ServiceResponse<List<FuncionarioModel>> serviceResponse = new ServiceResponse<List<FuncionarioModel>>();
+            var response = new ServiceResponse<List<FuncionarioResponseDto>>();
 
             try
             {
-                serviceResponse.Dados = this.context.Funcionarios.ToList();
+                page = Math.Max(1, page);
+                pageSize = Math.Clamp(pageSize, 1, 100);
 
-                if(serviceResponse.Dados.Count == 0)
-                {
-                    serviceResponse.Mensagem = "Nenhum dado encontrado";
-                }
+                var funcionarios = await this.context.Funcionarios
+                    .AsNoTracking()
+                    .OrderBy(x => x.Id)
+                    .Skip((page - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToListAsync();
 
-            }catch(Exception ex) 
+                response.Dados = funcionarios.Select(MapToDto).ToList();
+                if (response.Dados.Count == 0)
+                    response.Mensagem = "Nenhum dado encontrado.";
+            }
+            catch (Exception ex)
             {
-                serviceResponse.Mensagem = ex.Message;
-                serviceResponse.Sucesso = false;
+                this.logger.LogError(ex, "Erro ao listar funcionários.");
+                response.Sucesso = false;
+                response.Mensagem = "Erro interno ao listar funcionários.";
             }
 
-            return serviceResponse;
+            return response;
         }
 
-        public async Task<ServiceResponse<List<FuncionarioModel>>> InativaFuncionario(int id)
+        public async Task<ServiceResponse<FuncionarioResponseDto>> InativaFuncionario(int id)
         {
-            ServiceResponse<List<FuncionarioModel>> serviceResponse = new ServiceResponse<List<FuncionarioModel>>();
+            var response = new ServiceResponse<FuncionarioResponseDto>();
 
             try
             {
-                FuncionarioModel funcionario = this.context.Funcionarios.FirstOrDefault(x => x.Id == id);
-                if (funcionario == null)
+                var funcionario = await this.context.Funcionarios.FirstOrDefaultAsync(x => x.Id == id);
+                if (funcionario is null)
                 {
-                    serviceResponse.Dados = null;
-                    serviceResponse.Mensagem = "Usuario nao localizado";
-                    serviceResponse.Sucesso = false;
-                    return serviceResponse;
+                    response.Sucesso = false;
+                    response.Mensagem = "Funcionário não localizado.";
+                    return response;
                 }
+
                 funcionario.Ativo = false;
-                funcionario.DataDeAlteracao = DateTime.Now.ToLocalTime();
+                funcionario.DataDeAlteracao = DateTime.UtcNow;
 
-                this.context.Funcionarios.Update(funcionario);
                 await this.context.SaveChangesAsync();
 
-                serviceResponse.Dados = this.context.Funcionarios.ToList();
+                response.Dados = MapToDto(funcionario);
+                response.Mensagem = "Funcionário inativado com sucesso.";
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
-                serviceResponse.Mensagem = ex.Message;
-                serviceResponse.Sucesso = false;
+                this.logger.LogError(ex, "Erro ao inativar funcionário {Id}.", id);
+                response.Sucesso = false;
+                response.Mensagem = "Erro interno ao inativar funcionário.";
             }
 
-            return serviceResponse;
+            return response;
         }
 
-        public async Task<ServiceResponse<List<FuncionarioModel>>> UpdateFuncionario(FuncionarioModel editadoFuncionario)
+        public async Task<ServiceResponse<FuncionarioResponseDto>> UpdateFuncionario(int id, UpdateFuncionarioDto dto)
         {
-            ServiceResponse<List<FuncionarioModel>> serviceResponse = new ServiceResponse<List<FuncionarioModel>>();
+            var response = new ServiceResponse<FuncionarioResponseDto>();
 
             try
             {
-                FuncionarioModel funcionario = this.context.Funcionarios.AsNoTracking().FirstOrDefault(x => x.Id ==  editadoFuncionario.Id);
-
-                if (funcionario == null)
+                var funcionario = await this.context.Funcionarios.FirstOrDefaultAsync(x => x.Id == id);
+                if (funcionario is null)
                 {
-                    serviceResponse.Dados = null;
-                    serviceResponse.Mensagem = "Usuario nao localizado";
-                    serviceResponse.Sucesso = false;
-                    return serviceResponse;
+                    response.Sucesso = false;
+                    response.Mensagem = "Funcionário não localizado.";
+                    return response;
                 }
 
-                funcionario.DataDeAlteracao = DateTime.Now.ToLocalTime();
-                this.context.Funcionarios.Update(editadoFuncionario);
+                funcionario.Nome = dto.Nome.Trim();
+                funcionario.Sobrenome = dto.Sobrenome.Trim();
+                funcionario.Departamento = dto.Departamento;
+                funcionario.Turno = dto.Turno;
+                funcionario.Ativo = dto.Ativo;
+                funcionario.DataDeAlteracao = DateTime.UtcNow;
+
                 await this.context.SaveChangesAsync();
 
-                serviceResponse.Dados = this.context.Funcionarios.ToList();
+                response.Dados = MapToDto(funcionario);
+                response.Mensagem = "Funcionário atualizado com sucesso.";
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
-                serviceResponse.Mensagem = ex.Message;
-                serviceResponse.Sucesso = false;
+                this.logger.LogError(ex, "Erro ao atualizar funcionário {Id}.", id);
+                response.Sucesso = false;
+                response.Mensagem = "Erro interno ao atualizar funcionário.";
             }
 
-            return serviceResponse;
+            return response;
         }
+
+        private static FuncionarioResponseDto MapToDto(FuncionarioModel f) => new(f.Id, f.Nome, f.Sobrenome, f.Departamento, f.Turno, f.Ativo, f.DataDeCriacao, f.DataDeAlteracao);
     }
 }

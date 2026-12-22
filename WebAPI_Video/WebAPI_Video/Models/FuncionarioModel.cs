@@ -12,8 +12,8 @@ namespace WebAPI_Video.Models
         public DepartamentoEnum Departamento { get; set; }
         public bool Ativo { get; set; }
         public TurnoEnum Turno { get; set; }
-        public DateTime DataDeCriacao { get; set; } = DateTime.Now.ToLocalTime();
-        public DateTime DataDeAlteracao { get; set; } = DateTime.Now.ToLocalTime();
+        public DateTime DataDeCriacao { get; set; } = DateTime.UtcNow;
+        public DateTime? DataDeAlteracao { get; set; } = DateTime.UtcNow;
 
     }
 }
