@@ -1,0 +1,17 @@
+# === .NET / C# ===
+WebAPI_Video/**/bin/
+WebAPI_Video/**/obj/
+*.user
+*.suo
+.vs/
+
+#.env
+#.env.local
+.env
+.env.local aa6ffae (commit inicial)
+
+# === IDE / Sistema ===
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
