@@ -1,3 +1,6 @@
 <Solution>
+  <Project Path="docker-compose.dcproj">
+    <Build />
+  </Project>
   <Project Path="WebAPI_Video/Employee Management API.csproj" />
 </Solution>

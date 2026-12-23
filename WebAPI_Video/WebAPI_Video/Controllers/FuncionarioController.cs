@@ -16,23 +16,21 @@ namespace WebAPI_Video.Controllers
             this.funcionarioInterface = funcionarioInterface;     
         }
 
-        [HttpGet]
-        public async Task<ActionResult<ServiceResponse<List<FuncionarioResponseDto>>>> GetFuncionarios(
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20)
+        [HttpGet("ListarTodosFuncionarios")]
+        public async Task<ActionResult<ServiceResponse<List<FuncionarioResponseDto>>>> GetFuncionarios()
         {
-            var result = await this.funcionarioInterface.GetFuncionarios(page, pageSize);
+            var result = await this.funcionarioInterface.GetFuncionarios();
             return result.Sucesso ? Ok(result) : StatusCode(StatusCodes.Status500InternalServerError, result);
         }
 
-        [HttpGet("{id:int}")]
+        [HttpGet("{id:int}/ConsultarFuncionario")]
         public async Task<ActionResult<ServiceResponse<FuncionarioResponseDto>>> GetFuncionarioById(int id)
         {
             var result = await this.funcionarioInterface.GetFuncionarioById(id);
             return result.Sucesso ? Ok(result) : NotFound(result);
         }
 
-        [HttpPost]
+        [HttpPost("CadastrarFuncionario")]
         public async Task<ActionResult<ServiceResponse<FuncionarioResponseDto>>> CreateFuncionario(CreateFuncionarioDto dto)
         {
             var result = await this.funcionarioInterface.CreateFuncionario(dto);
@@ -42,21 +40,21 @@ namespace WebAPI_Video.Controllers
             return CreatedAtAction(nameof(GetFuncionarioById), new { id = result.Dados.Id }, result);
         }
 
-        [HttpPut("{id:int}")]
+        [HttpPut("{id:int}/AtualizarFuncionario")]
         public async Task<ActionResult<ServiceResponse<FuncionarioResponseDto>>> UpdateFuncionario(int id, UpdateFuncionarioDto dto)
         {
             var result = await this.funcionarioInterface.UpdateFuncionario(id, dto);
             return result.Sucesso ? Ok(result) : NotFound(result);
         }
 
-        [HttpPatch("{id:int}/inativar")]
+        [HttpPatch("{id:int}/DesativarFuncionario")]
         public async Task<ActionResult<ServiceResponse<FuncionarioResponseDto>>> InativaFuncionario(int id)
         {
             var result = await this.funcionarioInterface.InativaFuncionario(id);
             return result.Sucesso ? Ok(result) : NotFound(result);
         }
 
-        [HttpDelete("{id:int}")]
+        [HttpDelete("{id:int}/EliminarFuncionario")]
         public async Task<ActionResult<ServiceResponse<bool>>> DeleteFuncionario(int id)
         {
             var result = await this.funcionarioInterface.DeleteFuncionario(id);

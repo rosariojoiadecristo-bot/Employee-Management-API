@@ -107,20 +107,16 @@ namespace WebAPI_Video.Service.FuncionarioService
             return response;
         }
 
-        public async Task<ServiceResponse<List<FuncionarioResponseDto>>> GetFuncionarios(int page = 1, int pageSize = 20)
+        public async Task<ServiceResponse<List<FuncionarioResponseDto>>> GetFuncionarios()
         {
             var response = new ServiceResponse<List<FuncionarioResponseDto>>();
 
             try
             {
-                page = Math.Max(1, page);
-                pageSize = Math.Clamp(pageSize, 1, 100);
 
                 var funcionarios = await this.context.Funcionarios
                     .AsNoTracking()
                     .OrderBy(x => x.Id)
-                    .Skip((page - 1) * pageSize)
-                    .Take(pageSize)
                     .ToListAsync();
 
                 response.Dados = funcionarios.Select(MapToDto).ToList();

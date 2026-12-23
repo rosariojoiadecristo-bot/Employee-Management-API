@@ -5,7 +5,7 @@ namespace WebAPI_Video.Service.FuncionarioService
 {
     public interface IFuncionarioInterface
     {
-        Task<ServiceResponse<List<FuncionarioResponseDto>>> GetFuncionarios(int page = 1, int pageSize = 20);
+        Task<ServiceResponse<List<FuncionarioResponseDto>>> GetFuncionarios();
         Task<ServiceResponse<FuncionarioResponseDto>> CreateFuncionario(CreateFuncionarioDto dto);
         Task<ServiceResponse<FuncionarioResponseDto>> GetFuncionarioById(int id);
         Task<ServiceResponse<FuncionarioResponseDto>> UpdateFuncionario(int id, UpdateFuncionarioDto dto);
